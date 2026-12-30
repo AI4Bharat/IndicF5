@@ -171,6 +171,10 @@ def transcribe(ref_audio, language=None):
 # load model checkpoint for inference
 
 
+def _has_meta_tensors(model) -> bool:
+    return any(p.is_meta for p in model.parameters()) or any(b.is_meta for b in model.buffers())
+
+
 def load_checkpoint(model, ckpt_path, device: str, dtype=None, use_ema=True):
     if dtype is None:
         dtype = torch.float32
@@ -181,6 +185,8 @@ def load_checkpoint(model, ckpt_path, device: str, dtype=None, use_ema=True):
         #     and not torch.cuda.get_device_name().endswith("[ZLUDA]")
         #     else torch.float32
         # )
+    if _has_meta_tensors(model):
+        model = model.to_empty(device=device)
     model = model.to(dtype)
 
     ckpt_type = ckpt_path.split(".")[-1]
